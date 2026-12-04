@@ -1,4 +1,4 @@
-const CACHE = 'settings-app-v1';
+const CACHE = 'settings-app-v2';
 const ASSETS = ['./', './index.html', './settings_manifest.json', './SettingsIcon.png', './icon-1024.png'];
 self.addEventListener('install', e => {
   self.skipWaiting();
