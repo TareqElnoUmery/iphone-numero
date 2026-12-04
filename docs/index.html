@@ -10870,7 +10870,7 @@
 
 <script>
   const WIFI_BRIDGE_HOSTS = ["http://192.168.0.114:8765", "http://169.254.17.90:8765"];
-  const INITIAL_SCANNED_WIFI = [{"ssid": "Etisalat 4G Router 5G_DBA4", "signal": 92, "secured": true, "auth": "WPA2-Personal", "channel": "36"}, {"ssid": "Houria", "signal": 70, "secured": true, "auth": "WPA2-Personal", "channel": "5"}, {"ssid": "RTK_APFC2D", "signal": 33, "secured": false, "auth": "Open", "channel": "11"}, {"ssid": "KT_ACAB", "signal": 26, "secured": false, "auth": "Open", "channel": "11"}, {"ssid": "horus-2.4_987F", "signal": 18, "secured": false, "auth": "Open", "channel": "1"}, {"ssid": "netis@5D82", "signal": 16, "secured": true, "auth": "WPA2-Personal", "channel": "1"}, {"ssid": "Etisalat 4G Router-9206", "signal": 16, "secured": true, "auth": "WPA2-Personal", "channel": "11"}];
+  const INITIAL_SCANNED_WIFI = [{"ssid": "Houria", "signal": 96, "secured": true, "auth": "WPA2-Personal", "channel": "5"}, {"ssid": "Etisalat 4G Router 5G_DBA4", "signal": 92, "secured": true, "auth": "WPA2-Personal", "channel": "36"}, {"ssid": "Etisalat 4G Router-9206", "signal": 67, "secured": true, "auth": "WPA2-Personal", "channel": "11"}, {"ssid": "RTK_APFC2D", "signal": 46, "secured": false, "auth": "Open", "channel": "11"}, {"ssid": "Etisalat 4G Router 2.4G_4560", "signal": 33, "secured": true, "auth": "WPA2-Personal", "channel": "11"}, {"ssid": "A2", "signal": 22, "secured": true, "auth": "WPA2-Personal", "channel": "2"}, {"ssid": "901", "signal": 20, "secured": true, "auth": "WPA2-Personal", "channel": "6"}];
 
   // خريطة الموديلات والنوتش والجزيرة التفاعلية لجميع موديلات الآيفون من XR/11 حتى 18
   const RUNTIME_MACHINE_MAP = {
@@ -11940,11 +11940,12 @@
     }
     if (elapsedSec < 36.65) return { logo: false, bar: false, pct: 0, finished: false };
     if (elapsedSec < 51.65) return { logo: true, bar: false, pct: 0, finished: false };
-    if (elapsedSec < 187.25) {
-      return { logo: true, bar: true, pct: interpolateBootCurveJS(elapsedSec - 51.65, osInitBar) * 100, finished: false };
+    // آخر ظهور لشريط آبل: تقليل المدة للنصف (×0.5) بدل المدة الكاملة
+    if (elapsedSec < 119.45) {
+      return { logo: true, bar: true, pct: interpolateBootCurveJS((elapsedSec - 51.65) / 0.5, osInitBar) * 100, finished: false };
     }
-    if (elapsedSec < 189.45) return { logo: true, bar: false, pct: 0, finished: false };
-    if (elapsedSec < 190.45) return { logo: false, bar: false, pct: 0, finished: false };
+    if (elapsedSec < 121.65) return { logo: true, bar: false, pct: 0, finished: false };
+    if (elapsedSec < 122.65) return { logo: false, bar: false, pct: 0, finished: false };
     return { logo: false, bar: false, pct: 0, finished: true };
   }
 
