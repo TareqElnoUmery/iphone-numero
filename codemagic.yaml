@@ -32,10 +32,41 @@ workflows:
             clean build
       - name: Package SettingsApp.ipa
         script: |
+          set -e
           cd build_src
+
+          # البحث الديناميكي عن مجلد التطبيق داخل مخرجات البناء
+          APP_PATH="$(find . -type d -name 'SettingsApp.app' -path '*Release-iphoneos*' -print -quit)"
+          if [ -z "$APP_PATH" ]; then
+            APP_PATH="$(find . -type d -name 'SettingsApp.app' -print -quit)"
+          fi
+          if [ -z "$APP_PATH" ]; then
+            echo "ERROR: SettingsApp.app not found anywhere in the build tree"
+            find . -maxdepth 8 -type d -name '*.app' || true
+            exit 1
+          fi
+          echo "Found app bundle at: $APP_PATH"
+
+          rm -rf Payload SettingsApp.ipa
           mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/SettingsApp.app Payload/SettingsApp.app
-          cd Payload
-          zip -r -9 ../SettingsApp.ipa SettingsApp.app
+          cp -R "$APP_PATH" Payload/SettingsApp.app
+          chmod +x Payload/SettingsApp.app/SettingsApp || true
+
+          # تحقق صارم قبل الضغط
+          test -d Payload/SettingsApp.app || { echo "ERROR: Payload/SettingsApp.app missing"; exit 1; }
+          test -f Payload/SettingsApp.app/Info.plist || { echo "ERROR: Info.plist missing"; exit 1; }
+          test -f Payload/SettingsApp.app/SettingsApp || { echo "ERROR: main binary missing"; exit 1; }
+
+          # الضغط من جذر build_src حتى يكون مجلد Payload في جذر الأرشيف
+          zip -r -9 SettingsApp.ipa Payload
+
+          # تحقق بعد الضغط من أن البنية صحيحة
+          echo "=== IPA contents ==="
+          unzip -l SettingsApp.ipa
+          unzip -l SettingsApp.ipa | grep -q 'Payload/SettingsApp.app/Info.plist' \
+            || { echo "ERROR: bad IPA root - Payload/SettingsApp.app/Info.plist not found"; exit 1; }
+          unzip -l SettingsApp.ipa | grep -q 'Payload/SettingsApp.app/SettingsApp$' \
+            || { echo "ERROR: bad IPA - main binary not at expected path"; exit 1; }
+          echo "IPA structure verified OK"
     artifacts:
       - build_src/SettingsApp.ipa
