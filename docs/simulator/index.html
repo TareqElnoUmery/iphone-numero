@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>محاكي الآيفون — تطبيق الإعدادات</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --page-bg:#0b0d10;
+    --panel:#15181d;
+    --stroke:#262b33;
+    --txt:#e9edf3;
+    --muted:#8b95a5;
+    --accent:#0a84ff;
+  }
+  html,body{height:100%}
+  body{
+    background:
+      radial-gradient(900px 520px at 50% -8%, #1b2533 0%, transparent 62%),
+      radial-gradient(700px 420px at 12% 108%, #1a1f2c 0%, transparent 60%),
+      var(--page-bg);
+    color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+    display:flex;flex-direction:column;
+    min-height:100%;
+    overflow-x:hidden;
+  }
+
+  /* ===== الشريط العلوي ===== */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;gap:14px;
+    padding:14px 18px;
+    border-bottom:1px solid var(--stroke);
+    background:rgba(16,19,24,.72);
+    backdrop-filter:blur(14px);
+    position:sticky;top:0;z-index:20;
+  }
+  .brand{display:flex;align-items:center;gap:11px;min-width:0}
+  .logo{
+    width:34px;height:34px;border-radius:9px;flex:0 0 auto;
+    background:linear-gradient(180deg,#4c5566,#20242c);
+    display:grid;place-items:center;border:1px solid #333a45;
+  }
+  .logo svg{width:19px;height:19px;fill:#cfd8e6}
+  .brand h1{font-size:15px;font-weight:700;letter-spacing:-.2px;white-space:nowrap}
+  .brand p{font-size:11.5px;color:var(--muted);margin-top:1px;white-space:nowrap}
+
+  .actions{display:flex;gap:8px;align-items:center}
+  .btn{
+    appearance:none;border:1px solid var(--stroke);background:#1c2129;color:var(--txt);
+    font:inherit;font-size:12.5px;font-weight:600;
+    padding:8px 13px;border-radius:9px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:7px;
+    transition:.16s background,.16s border-color,.16s transform;
+    text-decoration:none;white-space:nowrap;
+  }
+  .btn:hover{background:#252b35;border-color:#39414d}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:#2a96ff}
+  .btn svg{width:14px;height:14px;fill:currentColor}
+
+  /* ===== شرائح الموديلات ===== */
+  .models{
+    display:flex;gap:8px;padding:12px 18px 4px;
+    overflow-x:auto;scrollbar-width:none;
+  }
+  .models::-webkit-scrollbar{display:none}
+  .chip{
+    appearance:none;border:1px solid var(--stroke);background:#14181e;color:var(--muted);
+    font:inherit;font-size:12.5px;font-weight:600;
+    padding:8px 15px;border-radius:999px;cursor:pointer;white-space:nowrap;
+    transition:.16s all;
+  }
+  .chip:hover{color:var(--txt);border-color:#39414d}
+  .chip[aria-pressed="true"]{
+    background:#0f2a44;border-color:#1d5c94;color:#8cc6ff;
+    box-shadow:0 0 0 1px #1d5c94 inset;
+  }
+
+  /* ===== المسرح ===== */
+  .stage{
+    flex:1;display:flex;align-items:flex-start;justify-content:center;
+    padding:18px 16px 40px;position:relative;
+  }
+
+  .device{
+    position:relative;
+    transform-origin:top center;
+    filter:drop-shadow(0 42px 70px rgba(0,0,0,.72)) drop-shadow(0 6px 14px rgba(0,0,0,.55));
+    transition:transform .18s ease;
+  }
+
+  /* جسم الجهاز (تيتانيوم) */
+  .bezel{
+    position:relative;
+    background:linear-gradient(145deg,#8e959e 0%,#3f444b 16%,#23272d 42%,#4c525a 66%,#2a2e34 84%,#7c838c 100%);
+    padding:var(--bezel-pad,12px);
+    border-radius:var(--outer-radius,67px);
+    box-shadow:
+      inset 0 0 0 1px rgba(255,255,255,.22),
+      inset 0 0 22px rgba(0,0,0,.65);
+  }
+  .bezel::after{
+    content:"";position:absolute;inset:3px;border-radius:calc(var(--outer-radius,67px) - 3px);
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.85);
+    pointer-events:none;
+  }
+
+  .screen-wrap{
+    position:relative;overflow:hidden;background:#000;
+    border-radius:var(--screen-radius,55px);
+    box-shadow:0 0 0 1.5px #0a0b0d;
+  }
+  #screen{
+    display:block;border:0;background:#000;
+    width:var(--sw,430px);height:var(--sh,932px);
+  }
+
+  /* الجزيرة / النوتش */
+  .cutout{
+    position:absolute;left:50%;transform:translateX(-50%);
+    background:#000;pointer-events:none;z-index:3;
+  }
+  .cutout.island{
+    top:calc(var(--island-top,11.33px));width:125.3px;height:36.7px;border-radius:18.33px;
+  }
+  .cutout.notch{
+    top:0;width:161px;height:32px;border-radius:0 0 18px 18px;
+  }
+  .cutout.none{display:none}
+
+  /* الأزرار الجانبية */
+  .side-btn{position:absolute;background:linear-gradient(180deg,#6d747d,#333940);border-radius:3px}
+  .side-btn.power{right:calc(-2.5px);top:23%;width:4px;height:96px}
+  .side-btn.vol-up{left:-2.5px;top:19%;width:4px;height:58px}
+  .side-btn.vol-down{left:-2.5px;top:27.5%;width:4px;height:58px}
+  .side-btn.mute{left:-2.5px;top:12%;width:4px;height:30px}
+
+  /* منزل / بار أسفل */
+  .home-indicator{
+    position:absolute;left:50%;transform:translateX(-50%);
+    bottom:calc(var(--safe-bottom,34px) * .24);width:134px;height:5px;border-radius:3px;
+    background:rgba(255,255,255,.62);pointer-events:none;z-index:4;display:none;
+  }
+  .home-indicator.show{display:block}
+
+  /* ===== شريط المعلومات السفلي ===== */
+  .meta{
+    display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;
+    padding:0 18px 22px;font-size:12px;color:var(--muted);
+  }
+  .meta code{
+    background:#171b21;border:1px solid var(--stroke);border-radius:6px;
+    padding:3px 8px;font-size:11.5px;color:#a8b3c2;
+  }
+  .dot{width:4px;height:4px;border-radius:50%;background:#39414d}
+
+  .hint{
+    max-width:760px;margin:0 auto 26px;padding:0 20px;
+    font-size:12.5px;line-height:1.9;color:var(--muted);text-align:center;
+  }
+  .hint b{color:#b9c4d2;font-weight:700}
+
+  @media (max-width:560px){
+    .topbar{padding:11px 13px}
+    .brand h1{font-size:13.5px}
+    .brand p{display:none}
+    .btn{padding:7px 10px;font-size:11.5px}
+    .models{padding:10px 13px 2px}
+  }
+</style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24"><path d="M16.9 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.7-3-2-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.2 1-4.1 2.5-1.7 3-.4 7.5 1.3 9.9.8 1.2 1.8 2.5 3.1 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.6-.9.9-1.4 1.4-2.4-2.4-.9-2.6-3.9-2.6-4.1zM14.4 5c.7-.8 1.1-1.9 1-3-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.5z"/></svg>
+      </div>
+      <div>
+        <h1>محاكي الآيفون</h1>
+        <p>تجربة تطبيق الإعدادات على شاشة جهاز حقيقي</p>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btnReload" title="إعادة تحميل التطبيق">
+        <svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>
+        إعادة
+      </button>
+      <a class="btn primary" id="btnOpen" href="#" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24"><path d="M14 3h7v7h-2V6.4l-8.3 8.3-1.4-1.4L17.6 5H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>
+        فتح كامل
+      </a>
+    </div>
+  </header>
+
+  <nav class="models" id="models" aria-label="اختيار الموديل"></nav>
+
+  <main class="stage">
+    <div class="device" id="device">
+      <div class="side-btn mute"></div>
+      <div class="side-btn vol-up"></div>
+      <div class="side-btn vol-down"></div>
+      <div class="side-btn power"></div>
+      <div class="bezel" id="bezel">
+        <div class="screen-wrap" id="screenWrap">
+          <iframe id="screen" src="" title="تطبيق الإعدادات"
+                  allow="fullscreen; autoplay" loading="eager"></iframe>
+          <div class="cutout" id="cutout"></div>
+        </div>
+      </div>
+      <div class="home-indicator" id="homeIndicator"></div>
+    </div>
+  </main>
+
+  <div class="meta">
+    <span>الموديل: <code id="mModel">—</code></span>
+    <span class="dot"></span>
+    <span>الدقة المنطقية: <code id="mSize">—</code></span>
+    <span class="dot"></span>
+    <span>الجهاز الفعلي: <code id="mDPR">—</code></span>
+  </div>
+
+  <p class="hint">
+    <b>كل شيء داخل الشاشة تفاعلي</b> — اضغط وامسح واسحب زي الآيفون الحقيقي. جرّب: عام ← مسح المحتوى والإعدادات.
+  </p>
+
+<script>
+(function () {
+  "use strict";
+
+  var APP_URL = "https://tareqelnoumery.github.io/iphone-numero/index.html";
+
+  /* موديلات الآيفون: المقاسات بالـ pt ومطابقة لملفات توصيف المشروع */
+  var MODELS = [
+    { id:"14promax", name:"iPhone 14 Pro Max", w:430, h:932, r:55, cutout:"island", safeBottom:34 },
+    { id:"16pro",    name:"iPhone 16 Pro",     w:402, h:874, r:55, cutout:"island", safeBottom:34 },
+    { id:"13pro",    name:"iPhone 13 Pro",     w:390, h:844, r:47.33, cutout:"notch", safeBottom:34 },
+    { id:"11",       name:"iPhone 11",         w:414, h:896, r:41.5, cutout:"notch", safeBottom:34 },
+    { id:"se",       name:"iPhone SE",         w:375, h:667, r:12, cutout:"none", safeBottom:0 }
+  ];
+
+  var device    = document.getElementById("device");
+  var bezel     = document.getElementById("bezel");
+  var screenEl  = document.getElementById("screen");
+  var wrap      = document.getElementById("screenWrap");
+  var cutout    = document.getElementById("cutout");
+  var homeInd   = document.getElementById("homeIndicator");
+  var modelsNav = document.getElementById("models");
+  var mModel    = document.getElementById("mModel");
+  var mSize     = document.getElementById("mSize");
+  var mDPR      = document.getElementById("mDPR");
+  var btnOpen   = document.getElementById("btnOpen");
+  var btnReload = document.getElementById("btnReload");
+
+  var current = MODELS[0];
+  var PAD = 12;
+
+  /* بناء أزرار الموديلات */
+  MODELS.forEach(function (m) {
+    var b = document.createElement("button");
+    b.className = "chip";
+    b.type = "button";
+    b.textContent = m.name;
+    b.setAttribute("aria-pressed", m.id === current.id ? "true" : "false");
+    b.addEventListener("click", function () { selectModel(m); });
+    modelsNav.appendChild(b);
+  });
+
+  function selectModel(m) {
+    current = m;
+    Array.prototype.forEach.call(modelsNav.children, function (c) {
+      c.setAttribute("aria-pressed", c.textContent === m.name ? "true" : "false");
+    });
+
+    document.documentElement.style.setProperty("--sw", m.w + "px");
+    document.documentElement.style.setProperty("--sh", m.h + "px");
+    document.documentElement.style.setProperty("--screen-radius", m.r + "px");
+    document.documentElement.style.setProperty("--outer-radius", (m.r + PAD) + "px");
+    document.documentElement.style.setProperty("--bezel-pad", PAD + "px");
+    document.documentElement.style.setProperty("--safe-bottom", m.safeBottom + "px");
+
+    cutout.className = "cutout " + m.cutout;
+
+    mModel.textContent = m.name;
+    mSize.textContent  = m.w + " × " + m.h + " pt";
+    mDPR.textContent   = (m.w * 3) + " × " + (m.h * 3) + " px (@" + 3 + "x)";
+
+    homeInd.className = "home-indicator" + (m.cutout === "notch" || m.cutout === "island" ? " show" : "");
+
+    fit();
+    reload();
+  }
+
+  /* تحجيم الجهاز ليلائم النافذة */
+  function fit() {
+    var stage = document.querySelector(".stage");
+    var availW = Math.min(window.innerWidth - 40, 720);
+    var availH = Math.max(320, window.innerHeight - 250);
+
+    var naturalW = current.w + PAD * 2;
+    var naturalH = current.h + PAD * 2;
+
+    var scale = Math.min(availW / naturalW, availH / naturalH, 1);
+    if (scale > 0.2) { scale = Math.max(scale, 0.2); }
+
+    device.style.transform = "scale(" + scale + ")";
+    stage.style.height = (naturalH * scale + 16) + "px";
+    stage.style.minHeight = (naturalH * scale + 16) + "px";
+    device.style.marginBottom = ((naturalH * scale) - naturalH) + "px";
+  }
+
+  function reload() {
+    var url = APP_URL + (APP_URL.indexOf("?") >= 0 ? "&" : "?") + "sim=" + current.id + "&t=" + Date.now();
+    screenEl.src = url;
+    btnOpen.href = APP_URL;
+  }
+
+  btnReload.addEventListener("click", reload);
+  window.addEventListener("resize", fit);
+  window.addEventListener("orientationchange", function () { setTimeout(fit, 120); });
+
+  selectModel(current);
+  setTimeout(fit, 60);
+})();
+</script>
+</body>
+</html>
