@@ -141,8 +141,9 @@
   /* منزل / بار أسفل */
   .home-indicator{
     position:absolute;left:50%;transform:translateX(-50%);
-    bottom:calc(var(--safe-bottom,34px) * .24);width:134px;height:5px;border-radius:3px;
-    background:rgba(255,255,255,.62);pointer-events:none;z-index:4;display:none;
+    bottom:calc(var(--bezel-pad,12px) + 7px);width:134px;height:5px;border-radius:3px;
+    background:rgba(255,255,255,.92);pointer-events:none;z-index:6;display:none;
+    box-shadow:0 0 6px rgba(255,255,255,.25);
   }
   .home-indicator.show{display:block}
 
@@ -185,6 +186,9 @@
       </div>
     </div>
     <div class="actions">
+      <button class="btn" id="btnZoomOut" title="تصغير">−</button>
+      <span id="zoomLabel" style="font-size:12px;color:#8b95a5;min-width:42px;text-align:center">100%</span>
+      <button class="btn" id="btnZoomIn" title="تكبير">+</button>
       <button class="btn" id="btnReload" title="إعادة تحميل التطبيق">
         <svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>
         إعادة
@@ -257,6 +261,7 @@
 
   var current = MODELS[0];
   var PAD = 12;
+  var zoom = 1;
 
   /* بناء أزرار الموديلات */
   MODELS.forEach(function (m) {
@@ -305,11 +310,14 @@
 
     var scale = Math.min(availW / naturalW, availH / naturalH, 1);
     if (scale > 0.2) { scale = Math.max(scale, 0.2); }
+    scale = scale * zoom;
 
     device.style.transform = "scale(" + scale + ")";
     stage.style.height = (naturalH * scale + 16) + "px";
     stage.style.minHeight = (naturalH * scale + 16) + "px";
     device.style.marginBottom = ((naturalH * scale) - naturalH) + "px";
+
+    document.getElementById("zoomLabel").textContent = Math.round(zoom * 100) + "%";
   }
 
   function reload() {
@@ -319,6 +327,12 @@
   }
 
   btnReload.addEventListener("click", reload);
+  document.getElementById("btnZoomIn").addEventListener("click", function () {
+    zoom = Math.min(1.6, +(zoom + 0.1).toFixed(2)); fit();
+  });
+  document.getElementById("btnZoomOut").addEventListener("click", function () {
+    zoom = Math.max(0.5, +(zoom - 0.1).toFixed(2)); fit();
+  });
   window.addEventListener("resize", fit);
   window.addEventListener("orientationchange", function () { setTimeout(fit, 120); });
 
