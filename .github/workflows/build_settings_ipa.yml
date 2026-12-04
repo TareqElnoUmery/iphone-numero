@@ -1,0 +1,55 @@
+name: Build SettingsApp IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-ipa:
+    name: Build SettingsApp IPA
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unpack project archive
+        run: |
+          mkdir -p build_src
+          unzip -o settings_ios_app_ready.zip -d build_src
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        working-directory: build_src
+        run: xcodegen generate
+
+      - name: Build Unsigned Release App
+        working-directory: build_src
+        run: |
+          xcodebuild \
+            -project SettingsApp.xcodeproj \
+            -scheme SettingsApp \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            clean build
+
+      - name: Package SettingsApp.ipa
+        working-directory: build_src
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/SettingsApp.app Payload/SettingsApp.app
+          zip -r -9 SettingsApp.ipa Payload
+
+      - name: Upload SettingsApp.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SettingsApp-IPA
+          path: build_src/SettingsApp.ipa
