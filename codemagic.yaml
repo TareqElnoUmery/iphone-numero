@@ -13,17 +13,7 @@ workflows:
         script: |
           command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
           xcodegen generate
-      - name: Set up automatic code signing
-        script: |
-          if [ -n "$APP_STORE_CONNECT_PRIVATE_KEY_ID" ]; then
-            keychain initialize
-            app-store-connect fetch-signing-files $(app-store-connect get-app-id)
-            keychain add-certificates
-            xcode-project use-profiles
-          else
-            echo "No App Store Connect credentials configured; falling back to automatic provisioning via -allowProvisioningUpdates"
-          fi
-      - name: Build Signed Release App
+      - name: Build Unsigned Release App
         script: |
           xcodebuild \
             -project SettingsApp.xcodeproj \
@@ -31,10 +21,11 @@ workflows:
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=YES \
-            CODE_SIGNING_REQUIRED=YES \
-            CODE_SIGN_STYLE=Automatic \
-            -allowProvisioningUpdates \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            CODE_SIGN_STYLE=Manual \
             clean build
       - name: Package SettingsApp.ipa
         script: |
