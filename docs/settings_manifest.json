@@ -1,27 +1,19 @@
 {
+  "id": "/settings.html",
   "name": "الإعدادات",
   "short_name": "الإعدادات",
-  "start_url": "./index.html",
-  "scope": "./",
+  "start_url": "/settings.html",
+  "scope": "/",
   "display": "standalone",
   "display_override": [
     "fullscreen",
     "standalone"
   ],
-  "orientation": "portrait",
   "background_color": "#000000",
   "theme_color": "#000000",
-  "lang": "ar",
-  "dir": "rtl",
   "icons": [
     {
-      "src": "icon-1024.png",
-      "sizes": "1024x1024",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "SettingsIcon.png",
+      "src": "/SettingsIcon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
