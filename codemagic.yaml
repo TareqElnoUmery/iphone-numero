@@ -114,3 +114,40 @@ workflows:
     artifacts:
       - harvest_out/**
       - xcodebuild_harvest.log
+  build-phone-ipa:
+    name: Build PhoneApp IPA
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Unpack PhoneApp project archive
+        script: |
+          rm -rf PhoneApp PhoneApp.xcodeproj project.yml
+          unzip -o phone_ios_app_ready.zip
+      - name: Install XcodeGen and generate Xcode project
+        script: |
+          command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen generate
+      - name: Build Unsigned Release PhoneApp
+        script: |
+          xcodebuild \
+            -project PhoneApp.xcodeproj \
+            -scheme PhoneApp \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            CODE_SIGN_STYLE=Manual \
+            clean build
+      - name: Package PhoneApp.ipa
+        script: |
+          mkdir -p build/phone_ipa/Payload
+          cp -R build/Build/Products/Release-iphoneos/PhoneApp.app build/phone_ipa/Payload/PhoneApp.app
+          cd build/phone_ipa
+          zip -r -9 ../PhoneApp.ipa Payload
+    artifacts:
+      - build/PhoneApp.ipa
